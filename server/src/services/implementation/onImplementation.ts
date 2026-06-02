@@ -11,6 +11,7 @@ import {
 import { getParserPositionFromVSCodePosition, getRange } from "@common/utils";
 import { findReferencesFor } from "@utils/findReferencesFor";
 import { onCommand } from "@utils/onCommand";
+import { searchReferencesByName } from "@utils/searchReferencesByName";
 import { ImplementationParams } from "vscode-languageserver/node";
 import { ServerState } from "../../types";
 import { toUri } from "../../utils";
@@ -23,16 +24,16 @@ export const onImplementation = (serverState: ServerState) => {
         "onImplementation",
         params.textDocument.uri,
         (documentAnalyzer) =>
-          findImplementation(serverState, documentAnalyzer, params.position)
+          findImplementation(documentAnalyzer, params.position)
       );
     } catch (err) {
       serverState.logger.error(err);
+      return [];
     }
   };
 };
 
 function findImplementation(
-  serverState: ServerState,
   documentAnalyzer: ISolFileEntry,
   position: VSCodePosition
 ): VSCodeLocation[] {
@@ -42,7 +43,20 @@ function findImplementation(
     documentAnalyzer.analyzerTree.tree
   );
 
-  const referenceNodes: Node[] = findReferencesFor(definitionNode);
+  // 先用原逻辑从 children 收集
+  let referenceNodes: Node[] = findReferencesFor(definitionNode);
+
+  // fallback: children 不完整时, 从整个 analyzerTree 按名字搜索
+  if (referenceNodes.length === 0 && definitionNode !== undefined) {
+    const nodeName = definitionNode.getName();
+    if (nodeName !== undefined) {
+      referenceNodes = searchReferencesByName(
+        nodeName,
+        documentAnalyzer.analyzerTree.tree,
+        documentAnalyzer.orphanNodes
+      );
+    }
+  }
 
   const implementationNodes: Node[] = referenceNodes
     .filter(isDefinitionNode)

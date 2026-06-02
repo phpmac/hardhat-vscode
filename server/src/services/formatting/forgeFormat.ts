@@ -6,7 +6,7 @@ import { URI } from "vscode-uri";
 import type { ExecException } from "node:child_process";
 import { resolveForgeCommand } from "../../frameworks/Foundry/resolveForgeCommand";
 import { Logger } from "../../utils/Logger";
-import { execWithInput } from "../../utils/operatingSystem";
+import { execWithInputSafe } from "../../utils/operatingSystem";
 import { TimeoutError } from "../../utils/errors";
 
 const FORMAT_TIMEOUT = 2000;
@@ -25,8 +25,9 @@ export async function forgeFormat(
 
   // Wait for the formatted output
   try {
-    const { stdout: formattedText } = await execWithInput(
-      `${forgeCommand} fmt --raw -`,
+    const { stdout: formattedText } = await execWithInputSafe(
+      forgeCommand,
+      ["fmt", "--raw", "-"],
       text,
       {
         cwd,

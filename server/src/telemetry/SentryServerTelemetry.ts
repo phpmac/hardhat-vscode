@@ -52,6 +52,12 @@ export class SentryServerTelemetry implements Telemetry {
           ? `${extensionName}@${extensionVersion}`
           : undefined,
       environment: serverState.env,
+      // 过滤掉 Console/Http 集成, 防止日志或 HTTP 请求内容泄露到 Sentry
+      integrations: (integrations) =>
+        integrations.filter((integration) => {
+          const name = integration.name;
+          return name !== "Console" && name !== "Http";
+        }),
       initialScope: {
         user: { id: machineId },
         tags: {

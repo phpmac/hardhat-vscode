@@ -27,6 +27,7 @@ export const onRename = (serverState: ServerState) => {
       return workspaceEdit;
     } catch (err) {
       serverState.logger.error(err);
+      return { changes: {} };
     }
   };
 };
@@ -74,6 +75,7 @@ function resolveCanonicalNodeForRename(originRenameNode: Node) {
 
 function convertRefNodesToUpdates(referenceNodes: Node[], newName: string) {
   const workspaceEdit: WorkspaceEdit = { changes: {} };
+  const processed = new Set<string>();
 
   referenceNodes.forEach((potentialUpdate) => {
     if (!potentialUpdate.isAlive) {
@@ -92,6 +94,12 @@ function convertRefNodesToUpdates(referenceNodes: Node[], newName: string) {
     }
 
     const uri = toUri(potentialUpdate.uri);
+    const key = `${uri}:${potentialUpdate.nameLoc.start.line}:${potentialUpdate.nameLoc.start.column}`;
+
+    if (processed.has(key)) {
+      return;
+    }
+    processed.add(key);
 
     if (
       workspaceEdit.changes !== undefined &&
@@ -102,8 +110,6 @@ function convertRefNodesToUpdates(referenceNodes: Node[], newName: string) {
 
     const range = getRange(potentialUpdate.nameLoc);
     workspaceEdit.changes[uri].push(TextEdit.replace(range, newName));
-
-    potentialUpdate.isAlive = false;
   });
 
   return workspaceEdit;

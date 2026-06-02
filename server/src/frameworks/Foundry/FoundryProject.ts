@@ -11,7 +11,7 @@ import { OpenDocuments, ServerState } from "../../types";
 import { toUnixStyle } from "../../utils";
 import { directoryContains } from "../../utils/directoryContains";
 import { toPath } from "../../utils/paths";
-import { runCmd } from "../../utils/operatingSystem";
+import { runCmdSafe } from "../../utils/operatingSystem";
 import { CompilationDetails } from "../base/CompilationDetails";
 import { InitializationFailedError } from "../base/Errors";
 import { Project } from "../base/Project";
@@ -52,7 +52,7 @@ export class FoundryProject extends Project {
     try {
       const forgeCommand = await resolveForgeCommand();
       const config = JSON.parse(
-        await runCmd(`${forgeCommand} config --json`, this.basePath)
+        await runCmdSafe(forgeCommand, ["config", "--json"], this.basePath)
       );
       this.sourcesPath = path.join(this.basePath, config.src);
       this.testsPath = path.join(this.basePath, config.test);
@@ -60,8 +60,9 @@ export class FoundryProject extends Project {
       this.scriptPath = path.join(this.basePath, config.script);
       this.configSolcVersion = config.solc || undefined; // may come as null otherwise
 
-      const rawRemappings = await runCmd(
-        `${forgeCommand} remappings`,
+      const rawRemappings = await runCmdSafe(
+        forgeCommand,
+        ["remappings"],
         this.basePath
       );
       this.remappings = parseRemappings(rawRemappings);

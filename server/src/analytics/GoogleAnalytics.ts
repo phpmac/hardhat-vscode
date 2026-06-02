@@ -53,8 +53,10 @@ export class GoogleAnalytics implements Analytics {
       const payload = this._buildPayloadFrom(taskName, this.machineId);
 
       await this._sendHit(payload);
-    } catch {
-      // continue on failed analytics send
+    } catch (e) {
+      // analytics 是非关键路径, 失败不应阻塞主流程, 但必须记录以便排查
+      // eslint-disable-next-line no-console
+      console.warn("Analytics send failed:", String(e));
       return;
     }
   }
